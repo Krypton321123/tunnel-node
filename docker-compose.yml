@@ -1,0 +1,33 @@
+version: '3.9'
+
+services:
+  relay:
+    build:
+      context: .
+      dockerfile: Dockerfile.relay
+    restart: unless-stopped
+    ports:
+      # Control plane (WebSocket)
+      - "4000:4000"
+      # Common tunnel ports — add/remove as needed
+      - "3000:3000"    # HTTP dev servers
+      - "5800:5800"    # VNC
+      - "5900:5900"    # VNC alt
+      - "2233:2233"    # SSH
+      - "1433:1433"    # MSSQL
+      - "3306:3306"    # MySQL
+      - "5432:5432"    # Postgres
+      - "6379:6379"    # Redis
+      - "8080:8080"    # HTTP alt
+      - "8443:8443"    # HTTPS alt
+    environment:
+      CONTROL_PORT: 4000
+      AUTH_TOKEN: ${AUTH_TOKEN:-changeme}
+      DOMAIN: ${DOMAIN:-localhost}
+      MAX_TUNNELS: ${MAX_TUNNELS:-10}
+      # DEBUG: "true"   # uncomment for verbose logs
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

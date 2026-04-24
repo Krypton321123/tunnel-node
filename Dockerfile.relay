@@ -1,0 +1,42 @@
+# ── Build stage ───────────────────────────────────────────────────────────────
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Copy workspace manifests
+COPY package.json ./
+COPY tsconfig.base.json ./
+COPY shared/package.json ./shared/
+COPY relay-server/package.json ./relay-server/
+
+# Install all deps
+RUN npm install --workspaces
+
+# Copy source
+COPY shared/ ./shared/
+COPY relay-server/ ./relay-server/
+
+# Build shared first, then relay
+RUN npm run build --workspace=shared
+RUN npm run build --workspace=relay-server
+
+# ── Runtime stage ─────────────────────────────────────────────────────────────
+FROM node:20-alpine AS runner
+
+WORKDIR /app
+
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/shared/dist  ./shared/dist
+COPY --from=builder /app/shared/package.json ./shared/
+COPY --from=builder /app/relay-server/dist ./relay-server/dist
+COPY --from=builder /app/relay-server/package.json ./relay-server/
+
+# The relay needs WS lib at runtime
+RUN cd relay-server && npm install --omit=dev 2>/dev/null || true
+
+EXPOSE 4000
+
+ENV NODE_ENV=production
+ENV CONTROL_PORT=4000
+
+CMD ["node", "relay-server/dist/index.js"]

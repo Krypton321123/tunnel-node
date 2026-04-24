@@ -1,0 +1,15 @@
+{
+  "name": "tunnel-monorepo",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "relay-server",
+    "tunnel-client",
+    "cli"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "dev:relay": "npm run dev --workspace=relay-server",
+    "dev:client": "npm run dev --workspace=tunnel-client"
+  }
+}
